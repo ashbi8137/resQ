@@ -1,5 +1,7 @@
+import * as FileSystem from "expo-file-system/legacy";
+
 import * as ImagePicker from 'expo-image-picker'
-import * as FileSystem from 'expo-file-system'
+// import * as FileSystem from 'expo-file-system'
 import { Buffer } from 'buffer'
 import { useState } from 'react'
 import { Alert, Image, Platform, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native'

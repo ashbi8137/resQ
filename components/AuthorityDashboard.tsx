@@ -111,27 +111,39 @@ export default function AuthorityDashboard() {
     return `${Math.floor(diffInMinutes / 1440)}d ago`
   }
 
+ // 👈 make sure Linking is imported
+
   const initiateCall = (phoneNumber: string, safeToCall: boolean) => {
+    const callNumber = `tel:${phoneNumber}`;
+  
     if (!safeToCall) {
       Alert.alert(
         '⚠️ Safety Warning',
         'This victim has indicated it is NOT safe to call. Consider alternative contact methods or silent response.',
         [
           { text: 'Understood', style: 'cancel' },
-          { text: 'Emergency Call Anyway', style: 'destructive', onPress: () => console.log('Emergency call initiated') }
+          { 
+            text: 'Emergency Call Anyway', 
+            style: 'destructive', 
+            onPress: () => Linking.openURL(callNumber) 
+          }
         ]
-      )
+      );
     } else {
       Alert.alert(
         '📞 Initiate Call',
         `Contact victim at ${phoneNumber}?`,
         [
           { text: 'Cancel', style: 'cancel' },
-          { text: 'Call Now', onPress: () => console.log(`Calling ${phoneNumber}`) }
+          { 
+            text: 'Call Now', 
+            onPress: () => Linking.openURL(callNumber) 
+          }
         ]
-      )
+      );
     }
-  }
+  };
+  
 
   const getFilteredAlerts = () => {
     switch (filterStatus) {

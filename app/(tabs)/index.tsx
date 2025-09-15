@@ -1,5 +1,7 @@
+
 import React, { useState, useEffect, useRef, Suspense } from 'react';
 import { Ionicons } from '@expo/vector-icons';
+import * as Location from "expo-location";
 import { 
   Alert, 
   Platform, 
@@ -9,6 +11,7 @@ import {
   TouchableOpacity, 
   Vibration, 
   View, 
+  TextInput,
   ScrollView, 
   Animated 
 } from 'react-native';
@@ -23,9 +26,12 @@ export default function HomeScreen() {
   const [selectedIncident, setSelectedIncident] = useState(null);
   const [pressCount, setPressCount] = useState(0);
   const [currentIncidentId, setCurrentIncidentId] = useState(null);
-  const [phoneNumber] = useState('+1234567890');
+  const [phoneNumber] = useState('7907869565');
   const [isLoading, setIsLoading] = useState(false);
   const [showMediaUpload, setShowMediaUpload] = useState(false);
+  const [useLiveLocation, setUseLiveLocation] = useState(true);
+  const [manualLocation, setManualLocation] = useState('');
+  const [locationError, setLocationError] = useState('');
   
   // Animation References
   const pulseAnim = useRef(new Animated.Value(1)).current;
@@ -109,58 +115,68 @@ export default function HomeScreen() {
   }, []);
 
   // Emergency Alert Handler
-  const triggerAlert = async (incidentOverride) => {
-    const finalIncident = incidentOverride || selectedIncident;
+  // 👈 add at top with imports
 
+  const triggerAlert = async (incidentOverride?: string) => {
+    const finalIncident = incidentOverride || selectedIncident;
+  
     if (!finalIncident) {
-      Alert.alert(
-        '⚠️ Missing Information', 
-        'Please select an emergency type before triggering the alert.'
-      );
+      Alert.alert('⚠️ Missing Information', 'Please select an emergency type.');
       return;
     }
-
+  
+    if (!useLiveLocation && !manualLocation.trim()) {
+      Alert.alert('⚠️ Missing Location', 'Please enter a location.');
+      return;
+    }
+  
     setIsLoading(true);
     try {
+      let locationPayload: any = {};
+  
+      if (useLiveLocation) {
+        let { status } = await Location.requestForegroundPermissionsAsync();
+        if (status !== 'granted') {
+          Alert.alert('Permission Denied', 'Location permission is required for live location.');
+          return;
+        }
+        const loc = await Location.getCurrentPositionAsync({});
+        locationPayload = {
+          live: true,
+          coords: {
+            lat: loc.coords.latitude,
+            lon: loc.coords.longitude,
+          },
+        };
+      } else {
+        locationPayload = {
+          live: false,
+          manual: manualLocation,
+        };
+      }
+  
       const result = await EmergencyService.createEmergencyAlert(
-        phoneNumber,
+        phoneNumber,   // keep same as in your original
         finalIncident,
-        safeToCall
+        safeToCall,
+        locationPayload
       );
-
+  
       if (result.success && result.incidentId) {
         setCurrentIncidentId(result.incidentId);
         setShowMediaUpload(true);
-
-        if (Platform.OS !== 'web') {
-          Vibration.vibrate([0, 500, 200, 500]);
-        }
-
-        const selectedTypeLabel = incidentTypes.find(t => t.id === finalIncident)?.label;
         Alert.alert(
           '🚨 Emergency Alert Sent',
-          `Alert Type: ${selectedTypeLabel}\nCommunication: ${safeToCall ? 'Voice call enabled' : 'Silent mode'}\nIncident ID: ${result.incidentId}\n\nAuthorities have been notified of your location.`,
-          [{ text: 'OK', style: 'default' }]
-        );
-        
-        setPressCount(0);
-      } else {
-        Alert.alert(
-          '❌ Alert Failed', 
-          result.error || 'Unable to send emergency alert. Please try again.'
+          `Location: ${useLiveLocation ? "Live GPS Location" : manualLocation}\nIncident ID: ${result.incidentId}`
         );
       }
     } catch (error) {
-      console.error('Error triggering alert:', error);
-      Alert.alert(
-        '❌ Connection Error', 
-        'Failed to send emergency alert. Check your connection and try again.'
-      );
+      console.error(error);
     } finally {
       setIsLoading(false);
     }
   };
-
+  
   // Incident Selection Handler
   const handleIncidentSelect = async (id) => {
     setSelectedIncident(id);
@@ -204,6 +220,47 @@ export default function HomeScreen() {
       }, 3000);
     }
   };
+{/* Location Selection */}
+<View style={styles.sectionCard}>
+  <View style={styles.sectionHeader}>
+    <Ionicons name="location" size={20} color="#2563EB" />
+    <Text style={styles.sectionTitle}>Location</Text>
+  </View>
+
+  {/* Toggle Live vs Manual */}
+  <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 12 }}>
+    <Switch
+      value={useLiveLocation}
+      onValueChange={setUseLiveLocation}
+      trackColor={{ false: '#E5E7EB', true: '#DBEAFE' }}
+      thumbColor={useLiveLocation ? '#2563EB' : '#6B7280'}
+    />
+    <Text style={{ marginLeft: 8, fontSize: 14, fontWeight: '600', color: '#111827' }}>
+      {useLiveLocation ? 'Use Live GPS Location' : 'Enter Manually'}
+    </Text>
+  </View>
+
+  {/* Manual Input (only visible if toggle is OFF) */}
+  {!useLiveLocation && (
+    <View style={{ marginTop: 8 }}>
+      <Text style={{ fontSize: 13, marginBottom: 4, color: '#374151' }}>
+        Enter Location:
+      </Text>
+      <TextInput
+        style={{
+          borderWidth: 1,
+          borderColor: '#D1D5DB',
+          borderRadius: 8,
+          padding: 10,
+          backgroundColor: '#F9FAFB',
+        }}
+        placeholder="e.g. MG Road, Bangalore"
+        value={manualLocation}
+        onChangeText={setManualLocation}
+      />
+    </View>
+  )}
+</View>
 
   // Media Upload Complete Handler
   const handleMediaUploadComplete = () => {
