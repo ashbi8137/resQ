@@ -1,9 +1,7 @@
 import { Ionicons } from '@expo/vector-icons'
 import { useEffect, useState } from 'react'
-import { Alert, FlatList, Platform, RefreshControl, Image,StyleSheet, Text, TouchableOpacity, View, Linking } from 'react-native'
+import { Alert, FlatList, Image, Linking, Platform, RefreshControl, StyleSheet, Text, TouchableOpacity, View } from 'react-native'
 import { EmergencyAlert, EmergencyService } from '../lib/emergencyService'
-
-
 
 export default function AuthorityDashboard() {
   const [alerts, setAlerts] = useState<EmergencyAlert[]>([])
@@ -11,21 +9,20 @@ export default function AuthorityDashboard() {
   const [loading, setLoading] = useState(true)
   const [filterStatus, setFilterStatus] = useState<'all' | 'active'>('all')
 
+  // Fetch alerts
   useEffect(() => {
     loadAlerts()
-    // Auto refresh every 30 seconds
-    const interval = setInterval(loadAlerts, 30000)
+    const interval = setInterval(loadAlerts, 30000) // Auto refresh every 30s
     return () => clearInterval(interval)
-  },  )
+  }, [])
 
   const loadAlerts = async () => {
     try {
       if (!refreshing) setLoading(true)
       const emergencyAlerts = await EmergencyService.getEmergencyAlerts()
-      // Sort by creation time - newest first
-      const sortedAlerts = emergencyAlerts.sort((a, b) => {
-        return new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
-      })
+      const sortedAlerts = emergencyAlerts.sort((a, b) =>
+        new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
+      )
       setAlerts(sortedAlerts)
     } catch (error) {
       console.error('Error loading alerts:', error)
@@ -45,9 +42,9 @@ export default function AuthorityDashboard() {
     try {
       const result = await EmergencyService.updateAlertStatus(incidentId, newStatus)
       if (result.success) {
-        setAlerts(prevAlerts => 
-          prevAlerts.map(alert => 
-            alert.incident_id === incidentId 
+        setAlerts(prevAlerts =>
+          prevAlerts.map(alert =>
+            alert.incident_id === incidentId
               ? { ...alert, status: newStatus, updated_at: new Date().toISOString() }
               : alert
           )
@@ -61,6 +58,8 @@ export default function AuthorityDashboard() {
       Alert.alert('❌ Update Failed', 'Unable to update alert status. Please try again.')
     }
   }
+
+ 
 
   const getStatusColor = (status: EmergencyAlert['status']) => {
     switch (status) {
@@ -85,17 +84,17 @@ export default function AuthorityDashboard() {
 
   const getEmergencyTypeConfig = (type: EmergencyAlert['emergency_type']) => {
     switch (type) {
-      case 'domestic_violence': 
+      case 'domestic_violence':
         return { color: '#DC2626', bg: '#FEF2F2', label: 'Domestic Violence' }
-      case 'accident': 
+      case 'accident':
         return { color: '#D97706', bg: '#FFFBEB', label: 'Accident' }
-      case 'medical': 
+      case 'medical':
         return { color: '#059669', bg: '#F0FDF4', label: 'Medical Emergency' }
-      case 'disaster': 
+      case 'disaster':
         return { color: '#EA580C', bg: '#FFF7ED', label: 'Disaster/Fire' }
-      case 'other': 
+      case 'other':
         return { color: '#7C3AED', bg: '#FAF5FF', label: 'Other Emergency' }
-      default: 
+      default:
         return { color: '#6B7280', bg: '#F9FAFB', label: 'Unknown' }
     }
   }
@@ -104,53 +103,39 @@ export default function AuthorityDashboard() {
     const now = new Date()
     const created = new Date(createdAt)
     const diffInMinutes = Math.floor((now.getTime() - created.getTime()) / (1000 * 60))
-    
     if (diffInMinutes < 1) return 'Just now'
     if (diffInMinutes < 60) return `${diffInMinutes}m ago`
     if (diffInMinutes < 1440) return `${Math.floor(diffInMinutes / 60)}h ago`
     return `${Math.floor(diffInMinutes / 1440)}d ago`
   }
 
- // 👈 make sure Linking is imported
-
   const initiateCall = (phoneNumber: string, safeToCall: boolean) => {
-    const callNumber = `tel:${phoneNumber}`;
-  
+    const callNumber = `tel:${phoneNumber}`
     if (!safeToCall) {
       Alert.alert(
         '⚠️ Safety Warning',
         'This victim has indicated it is NOT safe to call. Consider alternative contact methods or silent response.',
         [
           { text: 'Understood', style: 'cancel' },
-          { 
-            text: 'Emergency Call Anyway', 
-            style: 'destructive', 
-            onPress: () => Linking.openURL(callNumber) 
-          }
+          { text: 'Emergency Call Anyway', style: 'destructive', onPress: () => Linking.openURL(callNumber) }
         ]
-      );
+      )
     } else {
       Alert.alert(
         '📞 Initiate Call',
         `Contact victim at ${phoneNumber}?`,
         [
           { text: 'Cancel', style: 'cancel' },
-          { 
-            text: 'Call Now', 
-            onPress: () => Linking.openURL(callNumber) 
-          }
+          { text: 'Call Now', onPress: () => Linking.openURL(callNumber) }
         ]
-      );
+      )
     }
-  };
-  
+  }
 
   const getFilteredAlerts = () => {
     switch (filterStatus) {
-      case 'active':
-        return alerts.filter(alert => alert.status !== 'resolved')
-      default:
-        return alerts
+      case 'active': return alerts.filter(alert => alert.status !== 'resolved')
+      default: return alerts
     }
   }
 
@@ -161,15 +146,11 @@ export default function AuthorityDashboard() {
 
     return (
       <View style={[styles.alertCard, { borderLeftColor: typeConfig.color }]}>
-        {/* Alert Header */}
+        {/* Header */}
         <View style={styles.alertHeader}>
           <View style={styles.alertMainInfo}>
             <View style={[styles.typeIconContainer, { backgroundColor: typeConfig.bg }]}>
-              <Ionicons 
-                name={getEmergencyTypeIcon(item.emergency_type) as any} 
-                size={20} 
-                color={typeConfig.color} 
-              />
+              <Ionicons name={getEmergencyTypeIcon(item.emergency_type) as any} size={20} color={typeConfig.color} />
             </View>
             <View style={styles.alertTitleSection}>
               <View style={styles.titleRow}>
@@ -184,12 +165,10 @@ export default function AuthorityDashboard() {
         {/* Status Bar */}
         <View style={[styles.statusBar, { backgroundColor: statusConfig.bg }]}>
           <Ionicons name="information-circle" size={14} color={statusConfig.text} />
-          <Text style={[styles.statusText, { color: statusConfig.text }]}>
-            {item.status.replace('_', ' ').toUpperCase()}
-          </Text>
+          <Text style={[styles.statusText, { color: statusConfig.text }]}>{item.status.replace('_', ' ').toUpperCase()}</Text>
         </View>
 
-        {/* Contact Information */}
+        {/* Contact Info */}
         <View style={styles.contactSection}>
           <View style={styles.contactRow}>
             <View style={styles.contactItem}>
@@ -198,139 +177,98 @@ export default function AuthorityDashboard() {
             </View>
             <View style={styles.locationItem}>
               <Ionicons name="location-outline" size={16} color="#6B7280" />
-              <Text style={styles.locationText}>
-                {item.location_lat.toFixed(4)}, {item.location_lng.toFixed(4)}
-              </Text>
+              <Text style={styles.locationText}>{item.location_lat.toFixed(4)}, {item.location_lng.toFixed(4)}</Text>
             </View>
           </View>
         </View>
 
-       {/* Safety Status */}
-<View style={[
-  styles.safetyCard,
-  { backgroundColor: item.safe_to_call ? '#F0FDF4' : '#FEF2F2' }
-]}>
-  <Ionicons 
-    name={item.safe_to_call ? "checkmark-circle" : "warning"} 
-    size={18} 
-    color={item.safe_to_call ? "#059669" : "#DC2626"} 
-  />
-  <Text style={[
-    styles.safetyText, 
-    { color: item.safe_to_call ? "#059669" : "#DC2626" }
-  ]}>
-    {item.safe_to_call 
-      ? 'Safe to contact via phone' 
-      : 'Silent response required - NOT safe to call'}
-  </Text>
-</View>
-{/* Uploaded Evidence */}
-{Array.isArray(item.media_urls) && item.media_urls.length > 0 && (
-  <View style={styles.evidenceContainer}>
-    <Text style={styles.evidenceTitle}>Uploaded Evidence</Text>
-    <FlatList
-      horizontal
-      data={item.media_urls}
-      keyExtractor={(uri, idx) => `${item.incident_id}-media-${idx}`}
-      showsHorizontalScrollIndicator={false}
-      renderItem={({ item: mediaUrl, index }) => (
-        <View style={styles.evidenceItem}>
-          <Image
-            source={{ uri: mediaUrl }}
-            style={styles.evidenceImage}
-            resizeMode="cover"
-          />
-          <Text style={styles.mediaIndex}>#{index + 1}</Text>
+        {/* Safe to Call */}
+        <View style={[styles.safetyCard, { backgroundColor: item.safe_to_call ? '#F0FDF4' : '#FEF2F2' }]}>
+          <Ionicons name={item.safe_to_call ? "checkmark-circle" : "warning"} size={18} color={item.safe_to_call ? "#059669" : "#DC2626"} />
+          <Text style={[styles.safetyText, { color: item.safe_to_call ? "#059669" : "#DC2626" }]}>
+            {item.safe_to_call ? 'Safe to contact via phone' : 'Silent response required - NOT safe to call'}
+          </Text>
         </View>
-      )}
-    />
-  </View>
-)}
 
-      {/* Additional Notes */}
-{item.notes && (
-  <View style={styles.notesCard}>
-    <View style={styles.notesHeader}>
-      <Ionicons name="document-text-outline" size={16} color="#6B7280" />
-      <Text style={styles.notesLabel}>Additional Information</Text>
-    </View>
-    <Text style={styles.notesText}>{item.notes}</Text>
-  </View>
-)}
-
-        {/* Action Buttons */}
-        <View style={styles.actionSection}>
-          <TouchableOpacity
-            style={[
-              styles.actionButton,
-              styles.contactButton,
-              !item.safe_to_call && styles.warningButton
-            ]}
-            onPress={() => initiateCall(item.phone_number, item.safe_to_call)}
-          >
-            <Ionicons 
-              name={item.safe_to_call ? "call" : "warning"} 
-              size={16} 
-              color="white" 
+        {/* Evidence */}
+        {Array.isArray(item.media_urls) && item.media_urls.length > 0 && (
+          <View style={styles.evidenceContainer}>
+            <Text style={styles.evidenceTitle}>Uploaded Evidence</Text>
+            <FlatList
+              horizontal
+              data={item.media_urls}
+              keyExtractor={(uri, idx) => `${item.incident_id}-media-${idx}`}
+              showsHorizontalScrollIndicator={false}
+              renderItem={({ item: mediaUrl, index }) => (
+                <View style={styles.evidenceItem}>
+                  <Image source={{ uri: mediaUrl }} style={styles.evidenceImage} resizeMode="cover" />
+                  <Text style={styles.mediaIndex}>#{index + 1}</Text>
+                </View>
+              )}
             />
-            <Text style={styles.actionButtonText}>
-              {item.safe_to_call ? 'Contact' : 'Unsafe'}
-            </Text>
+          </View>
+        )}
+
+        {/* Notes */}
+        {item.notes && (
+          <View style={styles.notesCard}>
+            <View style={styles.notesHeader}>
+              <Ionicons name="document-text-outline" size={16} color="#6B7280" />
+              <Text style={styles.notesLabel}>Additional Information</Text>
+            </View>
+            <Text style={styles.notesText}>{item.notes}</Text>
+          </View>
+        )}
+
+        {/* Feedback */}
+        {item.feedback && (
+          <View style={styles.notesCard}>
+            <View style={styles.notesHeader}>
+              <Ionicons name="chatbubbles-outline" size={16} color="#2563EB" />
+              <Text style={[styles.notesLabel, { color: "#2563EB" }]}>Authority Feedback</Text>
+            </View>
+            <Text style={styles.notesText}>{item.feedback}</Text>
+          </View>
+        )}
+
+        {/* Actions */}
+        <View style={styles.actionSection}>
+          <TouchableOpacity style={[styles.actionButton, styles.contactButton, !item.safe_to_call && styles.warningButton]} onPress={() => initiateCall(item.phone_number, item.safe_to_call)}>
+            <Ionicons name={item.safe_to_call ? "call" : "warning"} size={16} color="white" />
+            <Text style={styles.actionButtonText}>{item.safe_to_call ? 'Contact' : 'Unsafe'}</Text>
           </TouchableOpacity>
 
-          <TouchableOpacity
-            style={[styles.actionButton, styles.updateButton]}
-            onPress={() => {
-              const statusOptions = [
-                { label: 'Mark as Received', value: 'received' },
-                { label: 'Set In Progress', value: 'in_progress' },
-                { label: 'Mark Resolved', value: 'resolved' }
-              ].filter(option => option.value !== item.status)
+          <TouchableOpacity style={[styles.actionButton, styles.updateButton]} onPress={() => {
+            const statusOptions = [
+              { label: 'Mark as Received', value: 'received' },
+              { label: 'Set In Progress', value: 'in_progress' },
+              { label: 'Mark Resolved', value: 'resolved' }
+            ].filter(option => option.value !== item.status)
 
-              Alert.alert(
-                'Update Status',
-                'Choose new alert status:',
-                [
-                  ...statusOptions.map(option => ({
-                    text: option.label,
-                    onPress: () => updateAlertStatus(item.incident_id, option.value as any)
-                  })),
-                  { text: 'Cancel', style: 'cancel' }
-                ]
-              )
-            }}
-          >
+            Alert.alert(
+              'Update Status',
+              'Choose new alert status:',
+              [
+                ...statusOptions.map(option => ({ text: option.label, onPress: () => updateAlertStatus(item.incident_id, option.value as any) })),
+                { text: 'Cancel', style: 'cancel' }
+              ]
+            )
+          }}>
             <Ionicons name="sync" size={16} color="white" />
             <Text style={styles.actionButtonText}>Update</Text>
           </TouchableOpacity>
 
-          <TouchableOpacity
-            style={[styles.actionButton, styles.locationButton]}
-            onPress={() => {
-  const { location_lat, location_lng } = item;
-  const label = 'Emergency Location';
-  
-  let url = '';
+          <TouchableOpacity style={[styles.actionButton, styles.locationButton]} onPress={() => {
+            const { location_lat, location_lng } = item
+            const label = 'Emergency Location'
+            const url = Platform.OS === 'ios'
+              ? `http://maps.apple.com/?ll=${location_lat},${location_lng}&q=${label}`
+              : `geo:${location_lat},${location_lng}?q=${location_lat},${location_lng}(${label})`
 
-  if (Platform.OS === 'ios') {
-    url = `http://maps.apple.com/?ll=${location_lat},${location_lng}&q=${label}`;
-  } else {
-    // Android
-    url = `geo:${location_lat},${location_lng}?q=${location_lat},${location_lng}(${label})`;
-  }
-
-  Linking.canOpenURL(url)
-    .then(supported => {
-      if (supported) {
-        Linking.openURL(url);
-      } else {
-        Alert.alert('Error', 'Unable to open maps.');
-      }
-    })
-    .catch(err => console.error('An error occurred', err));
-}}
-
-          >
+            Linking.canOpenURL(url)
+              .then(supported => supported ? Linking.openURL(url) : Alert.alert('Error', 'Unable to open maps.'))
+              .catch(err => console.error('An error occurred', err))
+          }}>
             <Ionicons name="map" size={16} color="white" />
             <Text style={styles.actionButtonText}>Map</Text>
           </TouchableOpacity>
@@ -358,83 +296,76 @@ export default function AuthorityDashboard() {
 
   return (
     <View style={styles.container}>
-      {/* Enhanced Header */}
-      <View style={styles.header}>
-        <View style={styles.headerTop}>
-          <View style={styles.headerIcon}>
-            <Ionicons name="shield-checkmark" size={28} color="#fff" />
-          </View>
-          <View style={styles.headerTitle}>
-            <Text style={styles.headerMainTitle}>Emergency Command</Text>
-            <Text style={styles.headerSubtitle}>Authority Response Center</Text>
-          </View>
-          <TouchableOpacity style={styles.refreshButton} onPress={onRefresh}>
-            <Ionicons name="refresh" size={20} color="#fff" />
-          </TouchableOpacity>
+      {/* Header */}
+      <View style={styles.headerTop}>
+        <View style={styles.headerIcon}>
+          <Ionicons name="shield-checkmark" size={28} color="#fff" />
         </View>
-        
-        {/* Stats Dashboard */}
-        <View style={styles.statsGrid}>
-          <TouchableOpacity 
-            style={[styles.statCard, filterStatus === 'active' && styles.activeFilter]}
-            onPress={() => setFilterStatus(filterStatus === 'active' ? 'all' : 'active')}
-          >
-            <Text style={styles.statNumber}>{activeAlerts.length}</Text>
-            <Text style={styles.statLabel}>Active</Text>
-          </TouchableOpacity>
-          
-          <View style={styles.statCard}>
-            <Text style={[styles.statNumber, { color: '#FED7AA' }]}>{inProgressAlerts.length}</Text>
-            <Text style={styles.statLabel}>In Progress</Text>
-          </View>
-          
-          <View style={styles.statCard}>
-            <Text style={[styles.statNumber, { color: '#D1FAE5' }]}>{resolvedAlerts.length}</Text>
-            <Text style={styles.statLabel}>Resolved</Text>
-          </View>
-          
-          <TouchableOpacity 
-            style={[styles.statCard, filterStatus === 'all' && styles.activeFilter]}
-            onPress={() => setFilterStatus('all')}
-          >
-            <Text style={styles.statNumber}>{alerts.length}</Text>
-            <Text style={styles.statLabel}>Total</Text>
-          </TouchableOpacity>
+        <View style={styles.headerTitle}>
+          <Text style={styles.headerMainTitle}>Emergency Command</Text>
+          <Text style={styles.headerSubtitle}>Authority Response Center</Text>
         </View>
+        <TouchableOpacity style={styles.refreshButton} onPress={onRefresh}>
+          <Ionicons name="refresh" size={20} color="#fff" />
+        </TouchableOpacity>
+        <TouchableOpacity style={styles.refreshButton} onPress={() => {
+          try {
+            // eslint-disable-next-line @typescript-eslint/no-var-requires
+            const { router } = require('expo-router')
+            router.push('/notifications')
+          } catch {
+            console.log('Navigate to /notifications')
+          }
+        }}>
+          <Ionicons name="notifications" size={20} color="#fff" />
+        </TouchableOpacity>
+      </View>
+
+      {/* Stats */}
+      <View style={styles.statsGrid}>
+        <TouchableOpacity style={[styles.statCard, filterStatus === 'active' && styles.activeFilter]} onPress={() => setFilterStatus(filterStatus === 'active' ? 'all' : 'active')}>
+          <Text style={styles.statNumber}>{activeAlerts.length}</Text>
+          <Text style={styles.statLabel}>Active</Text>
+        </TouchableOpacity>
+        <View style={styles.statCard}>
+          <Text style={[styles.statNumber, { color: '#FED7AA' }]}>{inProgressAlerts.length}</Text>
+          <Text style={styles.statLabel}>In Progress</Text>
+        </View>
+        <View style={styles.statCard}>
+          <Text style={[styles.statNumber, { color: '#D1FAE5' }]}>{resolvedAlerts.length}</Text>
+          <Text style={styles.statLabel}>Resolved</Text>
+        </View>
+        <View style={styles.statCard}>
+          <Text style={[styles.statNumber, { color: '#D1FAE5' }]}>{resolvedAlerts.length}</Text>
+          <Text style={styles.statLabel}>Received</Text>
+        </View>
+        <View style={styles.statCard}>
+          <Text style={[styles.statNumber, { color: '#D1FAE5' }]}>{resolvedAlerts.length}</Text>
+          <Text style={styles.statLabel}>On the Way</Text>
+        </View>
+        <TouchableOpacity style={[styles.statCard, filterStatus === 'all' && styles.activeFilter]} onPress={() => setFilterStatus('all')}>
+          <Text style={styles.statNumber}>{alerts.length}</Text>
+          <Text style={styles.statLabel}>Total</Text>
+        </TouchableOpacity>
       </View>
 
       {/* Alerts List */}
       <FlatList
         data={filteredAlerts}
         renderItem={renderAlert}
-        keyExtractor={(item) => item.id}
-        refreshControl={
-          <RefreshControl 
-            refreshing={refreshing} 
-            onRefresh={onRefresh}
-            colors={['#3B82F6']}
-            tintColor="#3B82F6"
-          />
-        }
+        keyExtractor={(item) => item.incident_id} // FIXED
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={['#3B82F6']} tintColor="#3B82F6" />}
         contentContainerStyle={styles.listContainer}
         showsVerticalScrollIndicator={false}
         ListEmptyComponent={
           <View style={styles.emptyContainer}>
             <View style={styles.emptyCard}>
               <Ionicons name="checkmark-circle" size={64} color="#10B981" />
-              <Text style={styles.emptyTitle}>
-                {filterStatus === 'active' ? 'No Active Alerts' : 'All Clear'}
-              </Text>
+              <Text style={styles.emptyTitle}>{filterStatus === 'active' ? 'No Active Alerts' : 'All Clear'}</Text>
               <Text style={styles.emptyText}>
-                {filterStatus === 'all' 
-                  ? 'No emergency alerts reported at this time'
-                  : 'No active alerts found'
-                }
+                {filterStatus === 'all' ? 'No emergency alerts reported at this time' : 'No active alerts found'}
               </Text>
-              <TouchableOpacity 
-                style={styles.clearFilterButton}
-                onPress={() => setFilterStatus('all')}
-              >
+              <TouchableOpacity style={styles.clearFilterButton} onPress={() => setFilterStatus('all')}>
                 <Text style={styles.clearFilterText}>View All Alerts</Text>
               </TouchableOpacity>
             </View>
@@ -444,6 +375,10 @@ export default function AuthorityDashboard() {
     </View>
   )
 }
+
+// ====== NOTE ======
+// Add your existing `styles` object below exactly as before.
+
 
 const styles = StyleSheet.create({
   container: {
@@ -511,6 +446,9 @@ const styles = StyleSheet.create({
     borderWidth: 2,
     borderColor: '#3B82F6',
   },
+  feedbackButton: {
+  backgroundColor: '#2563EB',
+},
   mediaIndex: {
     marginTop: 4,
     fontSize: 12,

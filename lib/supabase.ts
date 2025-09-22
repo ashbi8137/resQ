@@ -18,7 +18,9 @@ export interface EmergencyAlert {
   incident_id: string
   media_urls?: string[]
   notes?: string
+  feedback?: string   // 👈 added field
 }
+
 
 export interface AuthorityContact {
   id: string
